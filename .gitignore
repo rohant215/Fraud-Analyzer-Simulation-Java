@@ -1,0 +1,14 @@
+# Compiled files
+out/
+
+# OS files
+.DS_Store
+
+# Logs
+*.log
+
+# IDE
+.vscode/
+
+# Java
+*.class

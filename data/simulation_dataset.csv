@@ -1,0 +1,41 @@
+txn_id,user_id,amount,location,device_id,is_fraud,notes
+T001,U001,1200,Mumbai,D001,0,Normal daily transaction
+T002,U002,850,Delhi,D002,0,Normal grocery payment
+T003,U003,2200,Bangalore,D003,0,Normal online shopping
+T004,U001,1500,Mumbai,D001,0,Normal utility bill
+T005,U002,950,Delhi,D002,0,Normal restaurant payment
+T006,U003,3100,Bangalore,D003,0,Normal electronics purchase
+T007,U001,1800,Mumbai,D001,0,Normal fuel payment
+T008,U002,500,Delhi,D002,0,Normal pharmacy
+T009,U003,4200,Bangalore,D003,0,Normal travel booking
+T010,U001,2100,Mumbai,D001,0,Normal supermarket
+T011,U001,75000,Chennai,D099,1,HIGH AMOUNT + LOCATION CHANGE
+T012,U002,500,Delhi,D002,0,Normal coffee shop
+T013,U002,600,Delhi,D002,0,Normal bookstore
+T014,U002,450,Delhi,D002,0,Normal pharmacy
+T015,U002,700,Delhi,D002,0,Normal restaurant
+T016,U002,550,Delhi,D002,0,Normal cafe
+T017,U002,800,Delhi,D002,0,Normal grocery
+T018,U002,65000,Kolkata,D088,1,RAPID TRANSACTIONS + LOCATION CHANGE
+T019,U003,3500,Bangalore,D003,0,Normal department store
+T020,U001,1900,Mumbai,D001,0,Normal subscription
+T021,U003,92000,Hyderabad,D077,1,HIGH AMOUNT + LOCATION CHANGE
+T022,U001,1100,Mumbai,D001,0,Normal mobile recharge
+T023,U002,750,Delhi,D002,0,Normal food delivery
+T024,U003,2800,Bangalore,D003,0,Normal gym membership
+T025,U001,88000,Pune,D066,1,HIGH AMOUNT fraud attempt
+T026,U002,1200,Delhi,D002,0,Normal clothing store
+T027,U003,1600,Bangalore,D003,0,Normal home appliance
+T028,U001,2300,Mumbai,D001,0,Normal insurance premium
+T029,U002,55000,Jaipur,D055,1,HIGH AMOUNT + NEW LOCATION
+T030,U003,3900,Bangalore,D003,0,Normal laptop accessory
+T031,U001,1700,Mumbai,D001,0,Normal dining
+T032,U002,900,Delhi,D002,0,Normal streaming service
+T033,U003,71000,Ahmedabad,D044,1,HIGH AMOUNT fraud
+T034,U001,2600,Mumbai,D001,0,Normal flight booking
+T035,U002,1100,Delhi,D002,0,Normal hotel booking
+T036,U003,3300,Bangalore,D003,0,Normal furniture
+T037,U001,83000,Surat,D033,1,HIGH AMOUNT + LOCATION CHANGE
+T038,U002,650,Delhi,D002,0,Normal taxi fare
+T039,U003,2100,Bangalore,D003,0,Normal medical checkup
+T040,U001,1400,Mumbai,D001,0,Normal newspaper subscription
