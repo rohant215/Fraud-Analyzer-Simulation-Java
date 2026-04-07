@@ -1,41 +1,66 @@
 txn_id,user_id,amount,location,device_id,is_fraud,notes
-T001,U001,1200,Mumbai,D001,0,Normal daily transaction
-T002,U002,850,Delhi,D002,0,Normal grocery payment
-T003,U003,2200,Bangalore,D003,0,Normal online shopping
-T004,U001,1500,Mumbai,D001,0,Normal utility bill
-T005,U002,950,Delhi,D002,0,Normal restaurant payment
-T006,U003,3100,Bangalore,D003,0,Normal electronics purchase
-T007,U001,1800,Mumbai,D001,0,Normal fuel payment
-T008,U002,500,Delhi,D002,0,Normal pharmacy
-T009,U003,4200,Bangalore,D003,0,Normal travel booking
-T010,U001,2100,Mumbai,D001,0,Normal supermarket
-T011,U001,75000,Chennai,D099,1,HIGH AMOUNT + LOCATION CHANGE
-T012,U002,500,Delhi,D002,0,Normal coffee shop
-T013,U002,600,Delhi,D002,0,Normal bookstore
-T014,U002,450,Delhi,D002,0,Normal pharmacy
-T015,U002,700,Delhi,D002,0,Normal restaurant
-T016,U002,550,Delhi,D002,0,Normal cafe
-T017,U002,800,Delhi,D002,0,Normal grocery
-T018,U002,65000,Kolkata,D088,1,RAPID TRANSACTIONS + LOCATION CHANGE
-T019,U003,3500,Bangalore,D003,0,Normal department store
-T020,U001,1900,Mumbai,D001,0,Normal subscription
-T021,U003,92000,Hyderabad,D077,1,HIGH AMOUNT + LOCATION CHANGE
-T022,U001,1100,Mumbai,D001,0,Normal mobile recharge
-T023,U002,750,Delhi,D002,0,Normal food delivery
-T024,U003,2800,Bangalore,D003,0,Normal gym membership
-T025,U001,88000,Pune,D066,1,HIGH AMOUNT fraud attempt
-T026,U002,1200,Delhi,D002,0,Normal clothing store
-T027,U003,1600,Bangalore,D003,0,Normal home appliance
-T028,U001,2300,Mumbai,D001,0,Normal insurance premium
-T029,U002,55000,Jaipur,D055,1,HIGH AMOUNT + NEW LOCATION
-T030,U003,3900,Bangalore,D003,0,Normal laptop accessory
-T031,U001,1700,Mumbai,D001,0,Normal dining
-T032,U002,900,Delhi,D002,0,Normal streaming service
-T033,U003,71000,Ahmedabad,D044,1,HIGH AMOUNT fraud
-T034,U001,2600,Mumbai,D001,0,Normal flight booking
-T035,U002,1100,Delhi,D002,0,Normal hotel booking
-T036,U003,3300,Bangalore,D003,0,Normal furniture
-T037,U001,83000,Surat,D033,1,HIGH AMOUNT + LOCATION CHANGE
-T038,U002,650,Delhi,D002,0,Normal taxi fare
-T039,U003,2100,Bangalore,D003,0,Normal medical checkup
-T040,U001,1400,Mumbai,D001,0,Normal newspaper subscription
+T001,U001,1200,Mumbai,D001,0,Morning breakfast
+T002,U002,3400,Delhi,D002,0,Weekly groceries
+T003,U003,850,Bangalore,D003,0,Auto fare
+T004,U001,15000,Mumbai,D001,0,Electricity bill
+T005,U002,2200,Delhi,D002,0,Restaurant dinner
+T006,U003,45000,Bangalore,D003,0,Laptop purchase
+T007,U001,500,Mumbai,D001,0,Mobile recharge
+T008,U002,1800,Delhi,D002,0,Clothing store
+T009,U003,3200,Bangalore,D003,0,Gym membership
+T010,U001,8500,Mumbai,D001,0,Flight ticket
+T011,U002,650,Delhi,D002,0,Pharmacy
+T012,U003,12000,Bangalore,D003,0,Online course
+T013,U001,2100,Mumbai,D001,0,Petrol pump
+T014,U002,900,Delhi,D002,0,Coffee shop
+T015,U003,4500,Bangalore,D003,0,Home repair
+T016,U001,76000,Srinagar,D099,1,HIGH AMOUNT - U001 avg is 5400 - also location jump Mumbai to Srinagar
+T017,U002,1100,Delhi,D002,0,Bookstore
+T018,U003,88000,Hyderabad,D066,1,HIGH AMOUNT - U003 avg is 13000 - location jump Bangalore to Hyderabad
+T019,U001,1700,Mumbai,D001,0,Food delivery
+T020,U002,780,Delhi,D002,0,Juice bar
+T021,U001,2300,Mumbai,D001,0,Supermarket
+T022,U001,1100,Mumbai,D001,0,Tea stall
+T023,U001,650,Mumbai,D001,0,Newspaper
+T024,U001,920,Mumbai,D001,0,Snacks
+T025,U001,1300,Mumbai,D001,0,Stationery
+T026,U001,870,Mumbai,D001,0,Parking
+T027,U001,990,Mumbai,D001,0,Taxi
+T028,U001,71000,Pune,D055,1,RAPID TRANSACTIONS - U001 made 6 txns in last hour AND high amount AND location change to Pune
+T029,U002,4800,Delhi,D002,0,Birthday dinner
+T030,U003,5100,Bangalore,D003,0,Furniture shop
+T031,U002,3100,Delhi,D002,0,Online shopping
+T032,U003,2900,Bangalore,D003,0,Spectacles
+T033,U002,18000,Delhi,D002,0,Hotel booking
+T034,U003,1600,Bangalore,D003,0,Streaming service
+T035,U002,820,Delhi,D002,0,Taxi
+T036,U002,1050,Delhi,D002,0,Salon
+T037,U002,730,Delhi,D002,0,Laundry
+T038,U002,960,Delhi,D002,0,Snacks
+T039,U002,1200,Delhi,D002,0,Pharmacy
+T040,U002,880,Delhi,D002,0,Coffee
+T041,U002,64000,Kolkata,D077,1,RAPID TRANSACTIONS - U002 made 7 txns in last hour AND location jump Delhi to Kolkata
+T042,U003,7400,Bangalore,D003,0,Dental treatment
+T043,U001,9200,Mumbai,D001,0,School fees
+T044,U003,2200,Bangalore,D003,0,Sports equipment
+T045,U002,5600,Delhi,D002,0,Shoes
+T046,U003,3800,Bangalore,D003,0,Electronics
+T047,U001,1400,Mumbai,D001,0,Vegetable market
+T048,U003,93000,Jaipur,D022,1,HIGH AMOUNT - U003 avg is 10700 - location jump Bangalore to Jaipur never visited
+T049,U001,2700,Mumbai,D001,0,Pest control
+T050,U002,8800,Delhi,D002,0,New shoes
+T051,U003,4100,Bangalore,D003,0,Music lessons
+T052,U001,11000,Mumbai,D001,0,Car service
+T053,U002,2600,Delhi,D002,0,Salon
+T054,U003,3600,Bangalore,D003,0,Weekend brunch
+T055,U001,1900,Mumbai,D001,0,Grocery delivery
+T056,U002,400,Delhi,D002,0,Tea
+T057,U002,550,Delhi,D002,0,Snacks
+T058,U002,480,Delhi,D002,0,Newspaper
+T059,U002,620,Delhi,D002,0,Parking
+T060,U002,390,Delhi,D002,0,Water bottle
+T061,U002,510,Delhi,D002,0,Chai
+T062,U002,59000,Bhopal,D011,1,RAPID TRANSACTIONS - U002 made 6 txns this hour AND location change Delhi to Bhopal
+T063,U003,83000,Chennai,D044,1,HIGH AMOUNT + LOCATION CHANGE - Bangalore to Chennai new device
+T064,U001,3300,Mumbai,D001,0,Movie outing
+T065,U002,1200,Delhi,D002,0,Clothing

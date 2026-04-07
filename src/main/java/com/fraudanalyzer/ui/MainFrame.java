@@ -15,6 +15,7 @@ import java.awt.*;
 import java.awt.event.*;
 import java.util.List;
 import java.util.concurrent.Future;
+import java.util.HashSet;
 
 /**
  * Main GUI window for the Financial Fraud Pattern Analyzer.
@@ -53,6 +54,9 @@ public class MainFrame extends JFrame {
     private DefaultTableModel alertTableModel;
     private JLabel        lbTotalTxn, lbTotalAlerts, lbHighRisk;
 
+    // Track which alert IDs are already in the table to avoid duplicates
+    private final HashSet<String> seenAlertIds = new HashSet<>();
+
     public MainFrame() {
         processor = new TransactionProcessor();
         txnDAO    = new TransactionDAO();
@@ -64,6 +68,20 @@ public class MainFrame extends JFrame {
 
         initFrame();
         buildUI();
+        startAutoRefresh();
+    }
+
+    /**
+     * Auto-refresh timer — polls DB every 1 second and updates all panels live.
+     * This makes the dashboard and alerts table update in real time during the simulation.
+     */
+    private void startAutoRefresh() {
+        Timer timer = new Timer(1000, e -> {
+            refreshDashboard();
+            refreshTransactions();
+            refreshAlertsIncremental(); // only adds NEW rows, no flicker
+        });
+        timer.start();
     }
 
     // ── Frame setup ───────────────────────────────────────────────────
@@ -185,12 +203,12 @@ public class MainFrame extends JFrame {
         stats.setBackground(BG_DARK);
 
         lbTotalTxn   = styledLabel("0", new Font("Segoe UI", Font.BOLD, 36), TEXT_MAIN);
-        lbTotalAlerts= styledLabel("0", new Font("Segoe UI", Font.BOLD, 36), DANGER);
-        lbHighRisk   = styledLabel("0", new Font("Segoe UI", Font.BOLD, 36), WARNING);
+        lbTotalAlerts= styledLabel("0", new Font("Segoe UI", Font.BOLD, 36), WARNING);
+        lbHighRisk   = styledLabel("0", new Font("Segoe UI", Font.BOLD, 36), DANGER);
 
         stats.add(statCard("Total Transactions", lbTotalTxn, SUCCESS));
-        stats.add(statCard("Fraud Alerts",       lbTotalAlerts, DANGER));
-        stats.add(statCard("High Risk (≥0.75)",  lbHighRisk, WARNING));
+        stats.add(statCard("Fraud Alerts",       lbTotalAlerts, WARNING));
+        stats.add(statCard("High Risk (≥0.75)",  lbHighRisk, DANGER));
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 0));
         buttons.setBackground(BG_DARK);
@@ -432,6 +450,7 @@ public class MainFrame extends JFrame {
 
     private void refreshAlerts() {
         alertTableModel.setRowCount(0);
+        seenAlertIds.clear();
         try {
             List<FraudAlert> list = alertDAO.findAll();
             for (FraudAlert a : list) {
@@ -441,9 +460,34 @@ public class MainFrame extends JFrame {
                     a.getAlertType(), a.getStatus(),
                     a.getGeneratedTime().toString().substring(0, 16)
                 });
+                seenAlertIds.add(a.getAlertId());
             }
         } catch (Exception e) {
             System.err.println("Refresh alert error: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Incremental alert refresh — only ADDS new rows, never clears the table.
+     * This prevents flickering and makes alerts appear smoothly in real time.
+     */
+    private void refreshAlertsIncremental() {
+        try {
+            List<FraudAlert> list = alertDAO.findAll();
+            for (FraudAlert a : list) {
+                if (!seenAlertIds.contains(a.getAlertId())) {
+                    // Prepend new alert at the top (row 0) so latest is always visible
+                    alertTableModel.insertRow(0, new Object[]{
+                        a.getAlertId(), a.getTxnId(),
+                        String.format("%.2f", a.getRiskScore()),
+                        a.getAlertType(), a.getStatus(),
+                        a.getGeneratedTime().toString().substring(0, 16)
+                    });
+                    seenAlertIds.add(a.getAlertId());
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("Incremental alert refresh error: " + e.getMessage());
         }
     }
 

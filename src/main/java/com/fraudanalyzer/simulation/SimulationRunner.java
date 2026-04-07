@@ -10,10 +10,9 @@ import com.fraudanalyzer.util.DBConnection;
 
 import java.io.*;
 import java.util.*;
-import java.util.concurrent.*;
 
 /**
- * Simulation Runner – loads simulation_dataset.csv and processes each
+ * Simulation Runner - loads simulation_dataset.csv and processes each
  * transaction through the fraud detection engine with a live console display.
  *
  * Run with:
@@ -21,7 +20,6 @@ import java.util.concurrent.*;
  */
 public class SimulationRunner {
 
-    // ANSI colour codes for terminal output
     private static final String RESET  = "\u001B[0m";
     private static final String RED    = "\u001B[31m";
     private static final String GREEN  = "\u001B[32m";
@@ -30,18 +28,17 @@ public class SimulationRunner {
     private static final String BOLD   = "\u001B[1m";
 
     private static final String CSV_FILE = "data/simulation_dataset.csv";
-    private static final int    DELAY_MS = 600; // delay between transactions (ms)
+    private static final int    DELAY_MS = 600;
 
     private final FraudDetectionEngine engine;
     private final TransactionDAO        txnDAO;
     private final AlertDAO              alertDAO;
 
-    // Per-user running stats (same as TransactionProcessor)
-    private final Map<String, Integer> recentCountMap   = new HashMap<>();
-    private final Map<String, String>  lastLocationMap  = new HashMap<>();
-    private final Map<String, Double>  avgAmountMap     = new HashMap<>();
+    // Per-user running stats - built up sequentially so RAPID_TXN fires correctly
+    private final Map<String, Integer> recentCountMap  = new HashMap<>();
+    private final Map<String, String>  lastLocationMap = new HashMap<>();
+    private final Map<String, Double>  avgAmountMap    = new HashMap<>();
 
-    // Summary counters
     private int totalProcessed = 0;
     private int totalFraud     = 0;
     private int totalNormal    = 0;
@@ -56,154 +53,131 @@ public class SimulationRunner {
     public void run() throws Exception {
         printBanner();
 
-        // Train ML model first
-        System.out.println(CYAN + "⚙  Training ML model on sample data..." + RESET);
+        System.out.println(CYAN + "  Training ML model on sample data..." + RESET);
         LogisticRegressionModel.getInstance().trainOnSampleData();
-        System.out.printf(GREEN + "✓  Model trained. Accuracy: %.1f%%\n" + RESET,
+        System.out.printf(GREEN + "  Model trained. Accuracy: %.1f%%\n\n" + RESET,
                 LogisticRegressionModel.getInstance().getAccuracy());
-        System.out.println();
 
-        // Load CSV
         List<String[]> rows = loadCSV();
-        System.out.printf(BOLD + "📂 Loaded %d transactions from dataset.\n" + RESET, rows.size());
-        System.out.println(BOLD + "─".repeat(90) + RESET);
+        System.out.printf(BOLD + "  Loaded %d transactions from dataset.\n" + RESET, rows.size());
+        System.out.println(BOLD + "-".repeat(95) + RESET);
         printTableHeader();
 
-        // Process each transaction with a delay
-        ExecutorService pool = Executors.newFixedThreadPool(3);
-        List<Future<?>> futures = new ArrayList<>();
-
+        // Process sequentially so recentCount accumulates in the correct order.
+        // This ensures RAPID_TXN fires when a user has made > 5 txns in a row,
+        // LOCATION_CHANGE fires when location differs from the previous one,
+        // and HIGH_AMOUNT fires on large transactions.
         for (String[] row : rows) {
-            futures.add(pool.submit(() -> processRow(row)));
+            processRow(row);
             Thread.sleep(DELAY_MS);
         }
 
-        // Wait for all tasks
-        for (Future<?> f : futures) f.get();
-        pool.shutdown();
-
-        // Print summary
         printSummary();
     }
 
     private void processRow(String[] row) {
         try {
-            // Parse CSV columns: txn_id,user_id,amount,location,device_id,is_fraud,notes
             String txnId    = row[0].trim();
             String userId   = row[1].trim();
             double amount   = Double.parseDouble(row[2].trim());
             String location = row[3].trim();
             String deviceId = row[4].trim();
-            int    isFraud  = Integer.parseInt(row[5].trim());
-            String notes    = row[6].trim();
 
-            // Build transaction object
             Transaction txn = new Transaction(txnId, userId, amount, location, deviceId);
 
-            // Get user stats
             int    recentCount  = recentCountMap.getOrDefault(userId, 0);
             String lastLocation = lastLocationMap.get(userId);
             double avgAmount    = avgAmountMap.getOrDefault(userId, 0.0);
 
-            // Run fraud detection
             FraudAlert alert = engine.analyse(txn, recentCount, lastLocation, avgAmount);
 
-            // Persist to DB
             txnDAO.insert(txn);
             if (alert != null) alertDAO.insert(alert);
 
-            // Update user stats
+            // Update user stats AFTER detection so current txn is included next time
             recentCountMap.put(userId, recentCount + 1);
             lastLocationMap.put(userId, location);
-            avgAmountMap.put(userId,
-                    avgAmount == 0 ? amount : (avgAmount + amount) / 2.0);
+            avgAmountMap.put(userId, avgAmount == 0 ? amount : (avgAmount + amount) / 2.0);
 
-            // Update counters
-            synchronized (this) {
-                totalProcessed++;
-                if (alert != null) {
-                    totalFraud++;
-                    fraudSummary.add(String.format("  %s%-6s%s | ₹%-8.0f | %-12s | Score: %.2f | %s",
-                            RED, txnId, RESET, amount, location,
-                            alert.getRiskScore(), alert.getAlertType()));
-                } else {
-                    totalNormal++;
-                }
+            totalProcessed++;
+            if (alert != null) {
+                totalFraud++;
+                fraudSummary.add(String.format("  %s%-6s%s | %-6s | Rs.%-9.0f | %-14s | Score: %.2f | %s",
+                        RED, txnId, RESET, userId, amount, location,
+                        alert.getRiskScore(), alert.getAlertType()));
+            } else {
+                totalNormal++;
             }
 
-            // Print live row
-            printRow(txnId, userId, amount, location, alert, notes);
+            printRow(txnId, userId, amount, location, recentCount, lastLocation, alert);
 
         } catch (Exception e) {
             System.err.println("Error processing row: " + e.getMessage());
         }
     }
 
-    // ── CSV loader ────────────────────────────────────────────────────
     private List<String[]> loadCSV() throws IOException {
         List<String[]> rows = new ArrayList<>();
         try (BufferedReader br = new BufferedReader(new FileReader(CSV_FILE))) {
             String line;
             boolean first = true;
             while ((line = br.readLine()) != null) {
-                if (first) { first = false; continue; } // skip header
+                if (first) { first = false; continue; }
                 if (!line.isBlank()) rows.add(line.split(",", 7));
             }
         }
         return rows;
     }
 
-    // ── Console output helpers ────────────────────────────────────────
     private void printBanner() {
         System.out.println(BOLD + CYAN);
-        System.out.println("╔══════════════════════════════════════════════════════════╗");
-        System.out.println("║      FINANCIAL FRAUD PATTERN ANALYZER — SIMULATION       ║");
-        System.out.println("║           MIT-WPU · Mini Project · Group 1               ║");
-        System.out.println("╚══════════════════════════════════════════════════════════╝");
+        System.out.println("  +============================================================+");
+        System.out.println("  |   FINANCIAL FRAUD PATTERN ANALYZER -- SIMULATION           |");
+        System.out.println("  |   MIT-WPU  |  Mini Project  |  Group 1                     |");
+        System.out.println("  +============================================================+");
         System.out.println(RESET);
     }
 
     private void printTableHeader() {
-        System.out.printf(BOLD + "%-8s %-6s %-10s %-14s %-10s %-8s %s\n" + RESET,
-                "TxnID", "User", "Amount(₹)", "Location", "Status", "Score", "Alert Type");
-        System.out.println("─".repeat(90));
+        System.out.printf(BOLD + "%-8s %-6s %-12s %-14s %-7s %-8s %-8s %s\n" + RESET,
+                "TxnID", "User", "Amount(Rs.)", "Location", "TxnCnt", "Status", "Score", "Alert Type");
+        System.out.println("-".repeat(95));
     }
 
     private synchronized void printRow(String txnId, String userId, double amount,
-                                        String location, FraudAlert alert, String notes) {
+                                        String location, int recentCount,
+                                        String lastLocation, FraudAlert alert) {
         String status, score, alertType, color;
         if (alert != null) {
-            status    = "FRAUD ⚠";
+            status    = "FRAUD  !";
             score     = String.format("%.2f", alert.getRiskScore());
             alertType = alert.getAlertType();
             color     = RED;
         } else {
-            status    = "NORMAL ✓";
+            status    = "NORMAL  ";
             score     = "-";
             alertType = "-";
             color     = GREEN;
         }
-        System.out.printf(color + "%-8s %-6s %-10.0f %-14s %-10s %-8s %s\n" + RESET,
-                txnId, userId, amount, location, status, score, alertType);
+        String locFlag = (lastLocation != null && !location.equals(lastLocation)) ? location + "*" : location;
+        System.out.printf(color + "%-8s %-6s %-12.0f %-14s %-7d %-9s %-8s %s\n" + RESET,
+                txnId, userId, amount, locFlag, recentCount, status, score, alertType);
     }
 
     private void printSummary() {
-        System.out.println("\n" + BOLD + "═".repeat(90) + RESET);
-        System.out.println(BOLD + CYAN + "                        SIMULATION SUMMARY" + RESET);
-        System.out.println(BOLD + "═".repeat(90) + RESET);
+        System.out.println("\n" + BOLD + "=".repeat(95) + RESET);
+        System.out.println(BOLD + CYAN + "                          SIMULATION SUMMARY" + RESET);
+        System.out.println(BOLD + "=".repeat(95) + RESET);
         System.out.printf("  Total Transactions : %d\n", totalProcessed);
         System.out.printf(GREEN + "  Normal             : %d\n" + RESET, totalNormal);
         System.out.printf(RED   + "  Fraud Detected     : %d\n" + RESET, totalFraud);
-        System.out.printf("  Detection Rate     : %.1f%%\n",
-                (double) totalFraud / totalProcessed * 100);
-        System.out.println();
+        System.out.printf("  Detection Rate     : %.1f%%\n\n", (double) totalFraud / totalProcessed * 100);
         System.out.println(BOLD + RED + "  Flagged Transactions:" + RESET);
         fraudSummary.forEach(System.out::println);
-        System.out.println(BOLD + "═".repeat(90) + RESET);
-        System.out.println(GREEN + "\n✓ Simulation complete. Check the GUI for full details.\n" + RESET);
+        System.out.println(BOLD + "=".repeat(95) + RESET);
+        System.out.println(GREEN + "\n  Simulation complete. Open the GUI and check the Fraud Alerts tab.\n" + RESET);
     }
 
-    // ── Entry point ───────────────────────────────────────────────────
     public static void main(String[] args) throws Exception {
         new SimulationRunner().run();
     }
